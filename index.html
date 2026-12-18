@@ -204,6 +204,22 @@ button:focus-visible,.btn:focus-within,input:focus-visible,textarea:focus-visibl
   </div>
 </section>
 
+<style>
+.vit{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-top:14px}
+.vt{background:var(--fill);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.vt .big{font-size:28px;margin-top:4px}
+.vt svg{width:100%;height:34px;margin-top:8px;display:block}
+.sx{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin-top:16px;border-top:1px solid var(--sep);padding-top:14px}
+.sx p.v{font-size:22px;font-weight:800;letter-spacing:-.02em;margin-top:2px}
+.zbar{display:flex;height:16px;border-radius:8px;overflow:hidden;gap:2px;margin-top:16px;background:var(--card)}
+.zbar span{height:100%}
+</style>
+<section class="card">
+  <h2 style="font-size:22px">Vitalwerte</h2>
+  <p class="small mut" style="margin-top:2px">Gemessen im Schlaf und über den Tag. Ø im Zeitraum, darunter der Verlauf.</p>
+  <div class="vit" id="vit"></div>
+</section>
+
 <section class="card">
   <div class="head">
     <div>
@@ -214,6 +230,7 @@ button:focus-visible,.btn:focus-within,input:focus-visible,textarea:focus-visibl
     <div class="legend"><span><i style="background:var(--awake)"></i>Wach</span><span><i style="background:var(--rem)"></i>REM</span><span><i style="background:var(--core)"></i>Leicht</span><span><i style="background:var(--deep)"></i>Tief</span><span><i class="dash"></i>Bedarf</span></div>
   </div>
   <div class="chart"><canvas id="cSleep" aria-label="Schlafphasen pro Nacht"></canvas></div>
+  <div class="sx" id="sx"></div>
 </section>
 
 <section class="card">
@@ -258,6 +275,17 @@ button:focus-visible,.btn:focus-within,input:focus-visible,textarea:focus-visibl
     <p class="small mut" style="margin-top:2px">Gesamtzeit im Zeitraum</p>
     <div id="wo" style="margin-top:6px"></div>
   </div>
+</section>
+
+<section class="card">
+  <div class="head">
+    <div>
+      <h2 style="font-size:22px">Herzfrequenzzonen</h2>
+      <p class="small mut" style="margin-top:2px" id="zSub">Zeit in den Zonen über alle Workouts im Zeitraum</p>
+    </div>
+    <div class="legend"><span><i style="background:var(--teal)"></i>Zone 1</span><span><i style="background:var(--g)"></i>Zone 2</span><span><i style="background:var(--y)"></i>Zone 3</span><span><i style="background:var(--orange)"></i>Zone 4</span><span><i style="background:var(--r)"></i>Zone 5</span></div>
+  </div>
+  <div id="zones"></div>
 </section>
 
 <style>
@@ -307,8 +335,8 @@ const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
 
 /* ---------- Parsing ---------- */
 const F=['key','day','rec','rhr','hrv','skin','spo2','strain','kcal','maxhr','avghr','sp','rr','asleep','inbed','light','deep','rem','awake','need','debt','eff','cons','onset','wake'];
-const W=['day','start','name','min','strain','kcal','avghr','maxhr'];
-const CM={rec:[['recovery score'],['erholung']],rhr:[['resting heart'],['ruhepuls'],['ruheherz']],hrv:[['heart rate variability'],['variabilit']],skin:[['skin temp'],['hauttemp']],spo2:[['blood oxygen'],['sauerstoff']],strain:[['day strain'],['tagesbelastung']],kcal:[['energy burned'],['energie']],maxhr:[['max hr'],['max','herz']],avghr:[['average hr'],['durchschn','herz']],onset:[['sleep onset'],['einschlaf']],wake:[['wake onset'],['aufwach']],sp:[['sleep performance'],['schlafleistung']],rr:[['respiratory'],['atem']],asleep:[['asleep duration'],['schlafdauer']],inbed:[['in bed duration'],['im bett']],light:[['light sleep'],['leicht']],deep:[['deep'],['tiefschlaf']],rem:[['rem duration'],['rem']],awake:[['awake duration'],['wach']],need:[['sleep need'],['schlafbedarf']],debt:[['sleep debt'],['schlafdefizit']],eff:[['sleep efficiency'],['schlafeffizienz']],cons:[['sleep consistency'],['schlafkonsistenz']]};
+const W=['day','start','name','min','strain','kcal','avghr','maxhr','z1','z2','z3','z4','z5','gps'];
+const CM={rec:[['recovery score'],['erholungswert']],rhr:[['resting heart'],['ruheherzfrequenz']],hrv:[['heart rate variability'],['herzfrequenzvariabilit']],skin:[['skin temp'],['hauttemperatur']],spo2:[['blood oxygen'],['blutsauerstoff']],strain:[['day strain'],['tagesbelastung']],kcal:[['energy burned'],['verbrannte energie']],maxhr:[['max hr'],['max hf']],avghr:[['average hr'],['durchschnittliche hf']],onset:[['sleep onset'],['beginn des schlafs']],wake:[['wake onset'],['beginn des aufwachens']],sp:[['sleep performance'],['schlafleistung']],rr:[['respiratory'],['atemfrequenz']],asleep:[['asleep duration'],['schlafdauer']],inbed:[['in bed duration'],['dauer im bett']],light:[['light sleep'],['leichtschlaf']],deep:[['deep (sws)'],['tiefschlaf']],rem:[['rem duration'],['rem-schlaf']],awake:[['awake duration'],['dauer des aufwachens']],need:[['sleep need'],['schlafbedarf']],debt:[['sleep debt'],['schlafdefizit']],eff:[['sleep efficiency'],['schlafeffizienz']],cons:[['sleep consistency'],['schlafbeständigkeit'],['schlafkonsistenz']]};
 const col=(hs,alts)=>{for(const a of alts){const h=hs.find(h=>a.every(n=>h.toLowerCase().includes(n)));if(h)return h}return null};
 const num=v=>{if(v==null||v==='')return null;const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?null:n};
 const dpart=s=>{const m=/^(\d{4}-\d{2}-\d{2})/.exec(String(s||'').trim());return m?m[1]:null};
@@ -317,20 +345,21 @@ const yes=v=>/^(true|yes|ja|wahr|1)$/i.test(String(v||'').trim());
 
 function kind(hs){
   const l=hs.join('|').toLowerCase();
-  if(l.includes('activity name')||l.includes('workout start')||l.includes('aktivit'))return'w';
-  if(l.includes('question')||l.includes('frage'))return'j';
+  if(l.includes('activity name')||l.includes('workout start')||l.includes('name der aktivit')||l.includes('startzeit des trainings'))return'w';
+  if(l.includes('question text')||l.includes('fragetext'))return'j';
   if(/(^|\|)nap(\||$)/.test(l)||l.includes('nickerchen'))return's';
-  if(l.includes('recovery')||l.includes('day strain')||l.includes('erholung')||l.includes('belastung'))return'c';
+  if(l.includes('recovery score')||l.includes('day strain')||l.includes('erholungswert')||l.includes('tagesbelastung'))return'c';
   return null;
 }
+let S_naps_tmp=[];
 function parseCycles(rows,hs,sleepOnly){
-  const hk=col(hs,[['cycle start'],['zyklus','start']]),nap=col(hs,[['nap'],['nickerchen']]),m={};
+  const hk=col(hs,[['cycle start'],['startzeit des zyklus']]),nap=col(hs,[['nap'],['nickerchen']]),m={};
   for(const f in CM)m[f]=col(hs,CM[f]);
   if(sleepOnly)for(const f of ['rec','rhr','hrv','skin','spo2','strain','kcal','maxhr','avghr'])m[f]=null;
   const out=[];
   for(const r of rows){
     const key=r[hk];if(!key||!dpart(key))continue;
-    if(nap&&yes(r[nap]))continue;
+    if(nap&&yes(r[nap])){S_naps_tmp.push({key:String(key).trim(),day:dpart(r[m.onset])||dpart(key),start:hpart(r[m.onset]),min:m.asleep?num(r[m.asleep]):null});continue}
     const o={key:String(key).trim(),day:dpart(r[m.wake])||dpart(key)};
     for(const f of F.slice(2))o[f]=m[f]?(f==='onset'||f==='wake'?hpart(r[m[f]]):num(r[m[f]])):null;
     out.push(o);
@@ -338,24 +367,24 @@ function parseCycles(rows,hs,sleepOnly){
   return out;
 }
 function parseWorkouts(rows,hs){
-  const st=col(hs,[['workout start'],['start']]),du=col(hs,[['duration'],['dauer']]),nm=col(hs,[['activity name'],['aktivit']]),
-    sr=col(hs,[['activity strain'],['belastung']]),kc=col(hs,[['energy burned'],['energie']]),av=col(hs,[['average hr'],['durchschn']]),mx=col(hs,[['max hr'],['max']]);
+  const st=col(hs,[['workout start'],['startzeit des trainings']]),du=col(hs,[['duration'],['dauer (min']]),nm=col(hs,[['activity name'],['name der aktivit']]),
+    sr=col(hs,[['activity strain'],['aktivitätsbelastung']]),kc=col(hs,[['energy burned'],['verbrannte energie']]),av=col(hs,[['average hr'],['durchschnittliche hf']]),mx=col(hs,[['max hr'],['max hf']]),zs=[1,2,3,4,5].map(i=>col(hs,[['hr zone '+i],['hf-zone '+i]])),gp=col(hs,[['gps']]);
   const out=[];
   for(const r of rows){
     const d=dpart(r[st]);if(!d)continue;
-    out.push({day:d,start:hpart(r[st]),name:String(r[nm]||'Workout').trim(),min:num(r[du]),strain:num(r[sr]),kcal:num(r[kc]),avghr:num(r[av]),maxhr:num(r[mx])});
+    out.push({day:d,start:hpart(r[st]),name:String(r[nm]||'Workout').trim(),min:num(r[du]),strain:num(r[sr]),kcal:num(r[kc]),avghr:num(r[av]),maxhr:num(r[mx]),z1:zs[0]?num(r[zs[0]]):null,z2:zs[1]?num(r[zs[1]]):null,z3:zs[2]?num(r[zs[2]]):null,z4:zs[3]?num(r[zs[3]]):null,z5:zs[4]?num(r[zs[4]]):null,gps:gp?(yes(r[gp])?1:0):null});
   }
   return out;
 }
 function parseJournal(rows,hs){
-  const hk=col(hs,[['cycle start'],['zyklus','start']]),q=col(hs,[['question'],['frage']]),y=col(hs,[['answered yes'],['ja']]);
+  const hk=col(hs,[['cycle start'],['startzeit des zyklus']]),q=col(hs,[['question text'],['fragetext']]),y=col(hs,[['answered yes'],['beantwortet mit ja']]);
   const out=[];
   for(const r of rows){const k=r[hk],t=r[q];if(!k||!t||!dpart(k))continue;out.push({key:String(k).trim(),q:String(t).trim(),yes:yes(r[y])})}
   return out;
 }
 
 /* ---------- State ---------- */
-const S={cycles:new Map(),workouts:[],journal:[],demo:false,range:90,hist:[],ai:null};
+const S={cycles:new Map(),workouts:[],journal:[],naps:[],stale:false,demo:false,range:90,hist:[],ai:null};
 let db=null,base=null;
 
 function merge(p){
@@ -366,7 +395,10 @@ function merge(p){
   if(wm.size)S.workouts=S.workouts.filter(w=>!wm.has(w.day.slice(0,7))).concat(p.workouts);
   const jm=new Set(p.journal.map(j=>j.key.slice(0,7)));
   if(jm.size)S.journal=S.journal.filter(j=>!jm.has(j.key.slice(0,7))).concat(p.journal);
-  return {c:new Set([...p.cycles,...p.sleeps].map(c=>c.day.slice(0,7))),w:wm,j:jm};
+  const nm=new Set(p.sleeps.map(c=>c.day.slice(0,7)));
+  if(nm.size)S.naps=S.naps.filter(x=>!nm.has(x.day.slice(0,7))).concat(p.naps);
+  S.stale=false;
+  return {c:new Set([...p.cycles,...p.sleeps].map(c=>c.day.slice(0,7))),w:wm,j:jm,n:nm};
 }
 
 async function readFiles(files){
@@ -377,7 +409,7 @@ async function readFiles(files){
       for(const n of Object.keys(z.files))if(/\.csv$/i.test(n)&&!z.files[n].dir&&!n.includes('__MACOSX'))texts.push([n,await z.files[n].async('string')]);
     }else texts.push([f.name,await f.text()]);
   }
-  const p={cycles:[],sleeps:[],workouts:[],journal:[]},unk=[];
+  const p={cycles:[],sleeps:[],workouts:[],journal:[],naps:[]},unk=[];S_naps_tmp=[];
   for(const [n,t] of texts){
     const r=Papa.parse(t.replace(/^\uFEFF/,''),{header:true,skipEmptyLines:true});
     const hs=r.meta.fields||[],k=kind(hs);
@@ -387,6 +419,7 @@ async function readFiles(files){
     else if(k==='j')p.journal.push(...parseJournal(r.data,hs));
     else unk.push(n);
   }
+  p.naps=S_naps_tmp;S_naps_tmp=[];
   return {p,unk,count:texts.length};
 }
 
@@ -397,7 +430,7 @@ async function onFiles(files){
     const {p,unk,count}=await readFiles([...files]);
     const total=p.cycles.length+p.sleeps.length+p.workouts.length+p.journal.length;
     if(!total){msg(count?'In den Dateien habe ich keine Whoop-Daten erkannt. Ist das der Export aus der Whoop-App?':'Keine CSV-Dateien gefunden.');return}
-    if(S.demo){S.cycles.clear();S.workouts=[];S.journal=[];S.demo=false;S.ai=null;S.hist=[]}
+    if(S.demo){S.cycles.clear();S.workouts=[];S.journal=[];S.naps=[];S.demo=false;S.ai=null;S.hist=[]}
     const months=merge(p);
     render();
     const info=`${p.cycles.length||p.sleeps.length} Tage, ${p.workouts.length} Workouts, ${p.journal.length} Journal-Einträge eingelesen`+(unk.length?` (nicht erkannt: ${unk.join(', ')})`:'');
@@ -413,7 +446,8 @@ async function save(m){
   for(const mo of m.c)docs.push(['c-'+mo,'c',[...S.cycles.values()].filter(c=>c.day.startsWith(mo)).map(c=>F.map(f=>c[f]??null))]);
   for(const mo of m.w)docs.push(['w-'+mo,'w',S.workouts.filter(w=>w.day.startsWith(mo)).map(w=>W.map(f=>w[f]??null))]);
   for(const mo of m.j)docs.push(['j-'+mo,'j',S.journal.filter(j=>j.key.startsWith(mo)).map(j=>[j.key,j.q,j.yes?1:0])]);
-  for(const [n,k,rows] of docs)await db.doc(base+'/'+n).set({n,k,json:JSON.stringify(rows)});
+  for(const mo of m.n||[])docs.push(['n-'+mo,'n',S.naps.filter(x=>x.day.startsWith(mo)).map(x=>[x.key,x.day,x.start,x.min])]);
+  for(const [n,k,rows] of docs)await db.doc(base+'/'+n).set({n,k,pv:2,json:JSON.stringify(rows)});
 }
 async function load(){
   const snap=await db.collection(base).get();
@@ -422,6 +456,8 @@ async function load(){
   for(const d of snap.docs){
     const v=d.data();if(!v||!v.json)continue;
     let rows;try{rows=JSON.parse(v.json)}catch{continue}
+    if((v.k==='c'||v.k==='w')&&!(v.pv>=2))S.stale=true;
+    if(v.k==='n'){S.naps.push(...rows.map(r=>({key:r[0],day:r[1],start:r[2],min:r[3]})));continue}
     if(v.k==='c')for(const r of rows){const o={};F.forEach((f,i)=>o[f]=r[i]);if(!S.cycles.has(o.key))S.cycles.set(o.key,o);any=true}
     else if(v.k==='w'){S.workouts.push(...rows.map(r=>Object.fromEntries(W.map((f,i)=>[f,r[i]]))));any=true}
     else if(v.k==='j'){S.journal.push(...rows.map(r=>({key:r[0],q:r[1],yes:!!r[2]})));any=true}
@@ -435,7 +471,7 @@ async function wipe(){
   try{const snap=await db.collection(base).get();for(const d of snap.docs){const v=d.data();await db.doc(base+'/'+(v&&v.n||d.id)).delete()}reset();msg('Deine gespeicherten Whoop-Daten sind gelöscht.')}
   catch(e){msg('Löschen hat nicht geklappt: '+(e.message||e))}
 }
-function reset(){S.cycles.clear();S.workouts=[];S.journal=[];S.demo=false;S.ai=null;S.hist=[];render()}
+function reset(){S.cycles.clear();S.workouts=[];S.journal=[];S.naps=[];S.stale=false;S.demo=false;S.ai=null;S.hist=[];render()}
 
 /* ---------- Rechnen ---------- */
 const avg=a=>{const v=a.filter(x=>x!=null&&!isNaN(x));return v.length?v.reduce((s,x)=>s+x,0)/v.length:null};
@@ -474,17 +510,19 @@ function journalFx(cycles,fromDay){
     .map(([q,v])=>({q,ja:v.y.length,nein:v.n.length,recJa:r1(avg(v.y)),recNein:r1(avg(v.n)),diff:r1(avg(v.y)-avg(v.n))}))
     .sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff));
 }
+function zonesIn(from,to){const z=[0,0,0,0,0];for(const w of S.workouts){if((from&&w.day<from)||(to&&w.day>to)||!w.min)continue;[w.z1,w.z2,w.z3,w.z4,w.z5].forEach((p,i)=>{if(p!=null)z[i]+=w.min*p/100})}return z.map(x=>Math.round(x))}
+function napsIn(from,to){return S.naps.filter(x=>(!from||x.day>=from)&&(!to||x.day<=to))}
 function workoutsIn(from,to){
   const ws=S.workouts.filter(w=>(!from||w.day>=from)&&(!to||w.day<=to)),g={};
-  for(const w of ws){const o=(g[w.name]??={name:w.name,n:0,min:0,str:[]});o.n++;o.min+=w.min||0;o.str.push(w.strain)}
-  return Object.values(g).map(o=>({aktivitaet:o.name,anzahl:o.n,minuten:Math.round(o.min),strain:r1(avg(o.str))})).sort((a,b)=>b.minuten-a.minuten);
+  for(const w of ws){const o=(g[w.name]??={name:w.name,n:0,min:0,str:[],hr:[],kc:0});o.n++;o.min+=w.min||0;o.str.push(w.strain);o.hr.push(w.avghr);o.kc+=w.kcal||0}
+  return Object.values(g).map(o=>({aktivitaet:o.name,anzahl:o.n,minuten:Math.round(o.min),strain:r1(avg(o.str)),durchschnitts_hf:r1(avg(o.hr),0),kalorien:Math.round(o.kc)})).sort((a,b)=>b.minuten-a.minuten);
 }
 function weekdays(days){return [1,2,3,4,5,6,0].map(w=>{const v=days.filter(d=>wday(d.day)===w).map(d=>d.rec);return{tag:WD[w],recovery:r1(avg(v),0),n:v.filter(x=>x!=null).length}})}
 
 function summary(){
   const {days,prev,from,to,all:a}=slice(S.range);
   const m=(arr,f,d=1)=>r1(avg(arr.map(x=>x[f])),d);
-  const block=arr=>({recovery:m(arr,'rec',0),hrv_ms:m(arr,'hrv'),ruhepuls:m(arr,'rhr'),schlaf_h:r1(avg(arr.map(x=>x.asleep))/60,2),schlafbedarf_h:r1(avg(arr.map(x=>x.need))/60,2),schlafeffizienz:m(arr,'eff',0),schlafleistung:m(arr,'sp',0),schlafkonsistenz:m(arr,'cons',0),tiefschlaf_h:r1(avg(arr.map(x=>x.deep))/60,2),rem_h:r1(avg(arr.map(x=>x.rem))/60,2),einschlafzeit:hm(avg(arr.map(x=>bed(x.onset)))),aufwachzeit:hm(avg(arr.map(x=>x.wake))),strain:m(arr,'strain'),atemfrequenz:m(arr,'rr'),hauttemp:m(arr,'skin',2),spo2:m(arr,'spo2')});
+  const block=arr=>({kalorien_pro_tag:m(arr,'kcal',0),schlafdefizit_min:m(arr,'debt',0),zeit_im_bett_h:r1(avg(arr.map(x=>x.inbed))/60,2),durchschnitts_hf:m(arr,'avghr',0),recovery:m(arr,'rec',0),hrv_ms:m(arr,'hrv'),ruhepuls:m(arr,'rhr'),schlaf_h:r1(avg(arr.map(x=>x.asleep))/60,2),schlafbedarf_h:r1(avg(arr.map(x=>x.need))/60,2),schlafeffizienz:m(arr,'eff',0),schlafleistung:m(arr,'sp',0),schlafkonsistenz:m(arr,'cons',0),tiefschlaf_h:r1(avg(arr.map(x=>x.deep))/60,2),rem_h:r1(avg(arr.map(x=>x.rem))/60,2),einschlafzeit:hm(avg(arr.map(x=>bed(x.onset)))),aufwachzeit:hm(avg(arr.map(x=>x.wake))),strain:m(arr,'strain'),atemfrequenz:m(arr,'rr'),hauttemp:m(arr,'skin',2),spo2:m(arr,'spo2')});
   const weeks=[];for(let i=days.length;i>0&&weeks.length<12;i-=7){const w=days.slice(Math.max(0,i-7),i);weeks.unshift({ab:w[0].day,recovery:m(w,'rec',0),hrv:m(w,'hrv'),schlaf_h:r1(avg(w.map(x=>x.asleep))/60,1),strain:m(w,'strain')})}
   const ix=new Map(a.map((c,i)=>[c.key,i]));
   const nextRec=days.map(c=>{const n=a[ix.get(c.key)+1];return n?n.rec:null});
@@ -504,6 +542,8 @@ function summary(){
     workouts:workoutsIn(from,to).slice(0,10),
     beste_tage:top.slice(0,3).map(pick),
     schlechteste_tage:top.slice(-3).reverse().map(pick),
+    herzfrequenzzonen_minuten_im_training:Object.fromEntries(zonesIn(from,to).map((v,i)=>['zone_'+(i+1),v])),
+    nickerchen:(n=>({anzahl:n.length,durchschnitt_min:r1(avg(n.map(x=>x.min)),0)}))(napsIn(from,to)),
     letzte_10_tage:days.slice(-10).map(d=>({tag:d.day,recovery:d.rec,hrv:d.hrv,ruhepuls:d.rhr,schlaf_h:r1(d.asleep/60,1),strain:d.strain}))
   };
 }
@@ -617,14 +657,27 @@ function render(){
   // Wochentage
   $('wd').innerHTML=weekdays(days).map(w=>`<div class="row"><b>${esc(w.tag)}</b><span class="track"><span style="left:0;width:${w.recovery||0}%;background:var(--${status(w.recovery)||'chip'})"></span></span><span class="v">${w.recovery==null?'–':esc(w.recovery)+' %'}</span></div>`).join('');
   // Journal
-  const jf=journalFx(a,from).slice(0,6),mxd=Math.max(10,...jf.map(j=>Math.abs(j.diff)));
+  const jf=journalFx(a,from).slice(0,8),mxd=Math.max(10,...jf.map(j=>Math.abs(j.diff)));
   $('jr').innerHTML=jf.length?jf.map(j=>{const w=Math.abs(j.diff)/mxd*50,pos=j.diff>=0;return `<div class="jr" title="Ja: ${esc(j.ja)}×, Ø ${esc(j.recJa)} %. Nein: ${esc(j.nein)}×, Ø ${esc(j.recNein)} %."><div class="q"><span>${esc(j.q)}</span><b style="color:var(--${pos?'g-t':'r-t'})">${j.diff>0?'+':j.diff<0?'−':''}${esc(de(Math.abs(j.diff)))}</b></div><span class="track"><span style="left:${pos?50:50-w}%;width:${w}%;background:var(--${pos?'g':'r'})"></span></span></div>`}).join('')
     :`<p class="none">${S.journal.length?'Zu wenige Journal-Antworten in diesem Zeitraum. Probier einen längeren.':'Keine Journal-Daten im Export.'}</p>`;
   // Workouts
   const TI=[['tint-g','g-t'],['tint-o','orange-t'],['tint-b','blue'],['tint-p','purple-t']];
   const wo=workoutsIn(from,to).slice(0,6);
-  $('wo').innerHTML=wo.length?wo.map((w,i)=>{const [bg,c]=TI[i%4];return `<div class="wo"><span class="ic" style="background:var(--${bg});color:var(--${c})"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><span class="nm"><b>${esc(w.aktivitaet)}</b><span class="tiny mut">${esc(w.anzahl)} Einheiten · Ø Strain ${esc(de(w.strain,1))}</span></span><b style="font-variant-numeric:tabular-nums">${esc(dur(w.minuten))}</b></div>`}).join('')
+  $('wo').innerHTML=wo.length?wo.map((w,i)=>{const [bg,c]=TI[i%4];return `<div class="wo"><span class="ic" style="background:var(--${bg});color:var(--${c})"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><span class="nm"><b>${esc(w.aktivitaet)}</b><span class="tiny mut">${esc(w.anzahl)}× · Ø Strain ${esc(de(w.strain,1))}${w.durchschnitts_hf!=null?` · Ø ${esc(w.durchschnitts_hf)} bpm`:''}${w.kalorien?` · ${esc(de(w.kalorien))} kcal`:''}</span></span><b style="font-variant-numeric:tabular-nums">${esc(dur(w.minuten))}</b></div>`}).join('')
     :'<p class="none">Keine Workouts in diesem Zeitraum.</p>';
+
+  // Vitalwerte
+  const spark=(vals,c)=>{const v=vals.filter(x=>x!=null);if(v.length<2)return'';const lo=Math.min(...v),hi=Math.max(...v),r=hi-lo||1;return `<svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke" style="stroke:var(--${c})" points="${v.map((x,i)=>`${(i/(v.length-1)*100).toFixed(2)},${(31-(x-lo)/r*28).toFixed(2)}`).join(' ')}"/></svg>`};
+  const VT=[['Atemfrequenz','rr','rpm',1,'teal','teal-t'],['Blutsauerstoff','spo2','%',1,'blue','blue'],['Hauttemperatur','skin','°C',1,'orange','orange-t'],['Ø Herzfrequenz','avghr','bpm',0,'pink','pink-t'],['Kalorien','kcal','kcal/Tag',0,'r','r-t']];
+  $('vit').innerHTML=VT.map(([l,f,u,d,c,tc])=>{const vals=days.map(x=>x[f]),v=avg(vals),p=pv?avg(prev.map(x=>x[f])):null,mnv=mn(vals),mxv=mx(vals);if(v==null)return'';
+    return `<div class="vt"><p class="lab" style="color:var(--${tc})">${esc(l)}</p><p class="big">${esc(de(v,d))}<small>${esc(u)}</small></p><p class="tiny mut">${esc(de(mnv,d))} bis ${esc(de(mxv,d))} · ${esc(dlt(v,p,d,u==='%'?' %':u==='kcal/Tag'?' kcal':' '+u))}</p>${spark(vals,c)}</div>`}).join('')||'<p class="none">Keine Vitalwerte im Export.</p>';
+  // Schlaf-Details
+  const nps=napsIn(from,to),SX=[['Schlafleistung',de(avg(days.map(d=>d.sp)))+' %'],['Schlafbeständigkeit',de(avg(days.map(d=>d.cons)))+' %'],['Ø Schlafdefizit',hmin(avg(days.map(d=>d.debt)))],['Ø Zeit im Bett',hmin(avg(days.map(d=>d.inbed)))],['Nickerchen',nps.length?`${nps.length}× · Ø ${de(avg(nps.map(x=>x.min)))} Min`:'keine']];
+  $('sx').innerHTML=SX.map(([l,v])=>`<div><p class="tiny mut">${esc(l)}</p><p class="v">${esc(v)}</p></div>`).join('');
+  // Herzfrequenzzonen
+  const zs=zonesIn(from,to),zt=zs.reduce((a,b)=>a+b,0),ZC=['teal','g','y','orange','r'];
+  $('zones').innerHTML=zt?`<div class="zbar" role="img" aria-label="Anteile der Zonen">${zs.map((z,i)=>z?`<span title="Zone ${i+1}: ${dur(z)}" style="width:${(z/zt*100).toFixed(2)}%;background:var(--${ZC[i]})"></span>`:'').join('')}</div><div class="rows">${zs.map((z,i)=>`<div class="row" style="grid-template-columns:4.5em minmax(0,1fr) 7.5em"><b>Zone ${i+1}</b><span class="track"><span style="left:0;width:${(z/Math.max(...zs)*100).toFixed(1)}%;background:var(--${ZC[i]})"></span></span><span class="v">${esc(dur(z))} · ${esc(de(z/zt*100))} %</span></div>`).join('')}</div>`:'<p class="none">Keine Herzfrequenzzonen in diesem Zeitraum.</p>';
+  $('zSub').textContent=zt?`Zeit in den Zonen über alle Workouts im Zeitraum, zusammen ${dur(zt)}`:'Zeit in den Zonen über alle Workouts im Zeitraum';
 
   renderAI();renderChat();
 }
@@ -695,13 +748,13 @@ function demo(){
     const strain=r1(6+rnd()*8+(rnd()<.5?4:0),1);
     const key=`${ds(pd)} ${hm(onset>24?onset-24:onset)}:00`;
     cyc.push({key,day:ds(d),rec,rhr:Math.round(rhr),hrv:Math.round(hrv),skin:r1(33.4+rnd()*.6,2),spo2:r1(95+rnd()*3,1),strain,kcal:Math.round(2200+strain*90),maxhr:150+Math.round(rnd()*40),avghr:68+Math.round(rnd()*10),sp:Math.round(asleep/480*100),rr:r1(14.5+rnd(),1),asleep:Math.round(asleep),inbed:Math.round(asleep+25+rnd()*20),light:Math.round(asleep*.5),deep:Math.round(asleep*(.18+rnd()*.05)),rem:Math.round(asleep*(.22+rnd()*.05)),awake:Math.round(20+rnd()*25),need:Math.round(470+rnd()*40),debt:Math.round(rnd()*60),eff:Math.round(88+rnd()*8),cons:Math.round(60+rnd()*30),onset:onset%24,wake:(onset+asleep/60+.5)%24});
-    if(strain>12){const a=acts[Math.floor(rnd()*acts.length)];wk.push({day:ds(d),start:17+rnd()*2,name:a,min:Math.round(35+rnd()*60),strain:r1(8+rnd()*7,1),kcal:Math.round(300+rnd()*400),avghr:130+Math.round(rnd()*25),maxhr:170+Math.round(rnd()*20)})}
+    if(strain>12){const a=acts[Math.floor(rnd()*acts.length)];wk.push({day:ds(d),start:17+rnd()*2,name:a,min:Math.round(35+rnd()*60),strain:r1(8+rnd()*7,1),kcal:Math.round(300+rnd()*400),avghr:130+Math.round(rnd()*25),maxhr:170+Math.round(rnd()*20),z1:r1(10+rnd()*15,0),z2:r1(20+rnd()*15,0),z3:r1(20+rnd()*15,0),z4:r1(8+rnd()*12,0),z5:r1(rnd()*6,0),gps:0})}
     jr.push({key,q:'Alkohol getrunken?',yes:alc},{key,q:'Koffein nach 15 Uhr?',yes:late},{key,q:'Vor dem Schlafen gelesen?',yes:rnd()<.4},{key,q:'Bildschirm im Bett?',yes:rnd()<.6});
     prevStrain=strain;
   }
   // Journal-Antworten gehören zum Zyklus, in dem das Verhalten stattfand: eine Zeile zurückschieben
   const jr2=[];for(let i=0;i<cyc.length-1;i++)for(const j of jr.filter(j=>j.key===cyc[i+1].key))jr2.push({...j,key:cyc[i].key});
-  S.cycles.clear();S.workouts=wk;S.journal=jr2;S.demo=true;S.ai=null;S.hist=[];
+  S.cycles.clear();S.workouts=wk;S.journal=jr2;S.naps=cyc.filter((_,i)=>i%23===5).map(c=>({key:c.key+'n',day:c.day,start:14.5,min:Math.round(20+rnd()*25)}));S.demo=true;S.ai=null;S.hist=[];
   for(const c of cyc)S.cycles.set(c.key,c);
   msg('');render();
 }
@@ -736,7 +789,7 @@ function start(d){
   Promise.all([claude.use('db'),claude.use('user')]).then(async([d1,u])=>{
     if(!d1||!u){clearTimeout(timer);msg('');return}
     const id=await u.id();db=d1;base='data/users/'+id;
-    const any=await load();clearTimeout(timer);msg('');
+    const any=await load();clearTimeout(timer);msg(any&&S.stale?'Die App liest deinen Export jetzt genauer. Lade ihn bitte einmal neu hoch, damit alle Werte stimmen.':'');
     if(any&&!S.demo)render();else if(S.ai)renderAI();
   }).catch(e=>{clearTimeout(timer);console.error(e);msg('')});
 }

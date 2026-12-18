@@ -8,13 +8,16 @@ Eine Web-App für den Datenexport aus der Whoop-App. Du lädst die ZIP-Datei hoc
 
 ## Funktionen
 
-- Upload per Drag & Drop: die komplette ZIP aus dem Whoop-Export oder einzelne CSV-Dateien (`physiological_cycles.csv`, `sleeps.csv`, `workouts.csv`, `journal_entries.csv`)
+- Upload per Drag & Drop: die komplette ZIP aus dem Whoop-Export oder einzelne CSV-Dateien, auf Englisch (`physiological_cycles.csv`, `sleeps.csv`, `workouts.csv`, `journal_entries.csv`) oder Deutsch (`physiologische_zyklen.csv`, `Schlaf.csv`, `Trainings.csv`, `logbuch_eintraege.csv`)
 - Recovery-Ring für den letzten Tag mit Empfehlung (grün, gelb, rot)
 - Kennzahlen für HRV, Ruhepuls, Schlaf und Strain, jeweils mit Vergleich zum Zeitraum davor
 - Diagramme: Recovery pro Tag mit 7-Tage-Schnitt, HRV, Ruhepuls, Schlafphasen mit Schlafbedarf, Strain
+- Vitalwerte mit Verlauf: Atemfrequenz, Blutsauerstoff, Hauttemperatur, Ø Herzfrequenz, Kalorien
+- Schlaf-Details: Schlafleistung, Schlafbeständigkeit, Schlafdefizit, Zeit im Bett, Nickerchen
+- Herzfrequenzzonen: Zeit in Zone 1 bis 5 über alle Workouts
 - Recovery nach Wochentag
 - Journal-Effekte: Recovery am Tag danach, je nachdem ob eine Frage mit Ja oder Nein beantwortet wurde
-- Workouts nach Sportart
+- Workouts nach Sportart mit Ø Herzfrequenz und Kalorien
 - Zeitraum wählbar: 30 Tage, 90 Tage, 1 Jahr, alles
 - Hell- und Dunkelmodus zum Umschalten, sonst folgt die App der Systemeinstellung
 - Beispieldaten zum Ausprobieren ohne eigenen Export

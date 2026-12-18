@@ -1,0 +1,8 @@
+# Whoop-Exporte nicht einchecken
+*.zip
+*.csv
+my_whoop_data*/
+
+# System
+.DS_Store
+Thumbs.db

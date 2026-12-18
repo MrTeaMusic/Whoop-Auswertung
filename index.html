@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Whoop Auswertung</title>
+<meta name="claude:search" content="Ein Dashboard für Whoop-Datenexporte im Stil von Apple Health: Man lädt die ZIP- oder CSV-Dateien aus der Whoop-App hoch und sieht Recovery als Ring, HRV, Ruhepuls, Schlafphasen, Strain, Workouts und Journal-Effekte als Diagramme auf runden Karten. Claude schreibt Highlights mit Tipps und beantwortet Fragen in einem Chat mit Sprechblasen. Heller und dunkler Modus zum Umschalten.">
+<script>try{const p=localStorage.getItem('whoop-theme'),t=document.documentElement.dataset.theme;if(p?p==='dark':t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dk')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F2F2F7;--card:#FFFFFF;--fill:#F2F2F7;--ink:#1C1C1E;--ink2:#3A3A3C;--mut:#6E6E73;--sep:#E5E5EA;--seg:#E3E3E8;--segon:#FFFFFF;--chip:#D1D1D6;--bubble:#E9E9EB;--blue:#007AFF;--g:#34C759;--g-t:#248A3D;--y:#FFCC00;--r:#FF3B30;--r-t:#D70015;--orange:#FF9500;--orange-t:#C93400;--indigo-t:#3634A3;--deep:#3634A3;--core:#007AFF;--rem:#5AC8FA;--awake:#FF9500;--teal:#30B0C7;--teal-t:#0E7490;--pink:#FF2D55;--pink-t:#C21B40;--purple-t:#8944AB;--tint-g:#E8F8EC;--tint-o:#FFF2E5;--tint-b:#E5F1FF;--tint-p:#F4ECFA;--shadow:0 1px 3px rgba(0,0,0,.12);color-scheme:light}
+:root.dk{--bg:#000000;--card:#1C1C1E;--fill:#2C2C2E;--ink:#FFFFFF;--ink2:#D1D1D6;--mut:#98989D;--sep:#38383A;--seg:#1C1C1E;--segon:#636366;--chip:#48484A;--bubble:#2C2C2E;--blue:#0A84FF;--g:#30D158;--g-t:#30D158;--y:#FFD60A;--r:#FF453A;--r-t:#FF6961;--orange:#FF9F0A;--orange-t:#FF9F0A;--indigo-t:#9D9BFF;--deep:#4744C6;--core:#0A84FF;--rem:#64D2FF;--awake:#FF9F0A;--teal:#40C8E0;--teal-t:#64D2FF;--pink:#FF375F;--pink-t:#FF6482;--purple-t:#DA8FFF;--tint-g:#0F2E18;--tint-o:#33210A;--tint-b:#0A2340;--tint-p:#2A1636;--shadow:none;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:clamp(16px,4vw,40px)}
+.card{background:var(--card);border-radius:22px;padding:clamp(18px,2.4vw,24px)}
+.mut{color:var(--mut)}.small{font-size:14px}.tiny{font-size:13px}
+.hide{display:none!important}
+.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+button,.btn{font-family:inherit;font-weight:600;font-size:15px;line-height:1;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--fill);color:var(--blue);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.pri{background:var(--blue);color:#fff}
+.icon{width:44px;padding:0;background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,.btn:focus-within,input:focus-visible,textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:2px}
+.lab{font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px}
+.big{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.big small{font-size:16px;font-weight:600;color:var(--mut);margin-left:4px;letter-spacing:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-block:clamp(24px,4vw,40px) 8px}
+.bar{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:flex-end;justify-content:space-between}
+.top h1{font-size:clamp(34px,4vw,44px);letter-spacing:-.03em}
+.date{font-size:14px;font-weight:600;color:var(--mut);margin-bottom:2px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;background:var(--seg);border-radius:12px;padding:3px;gap:2px}
+.seg button{min-height:38px;padding:0 14px;border-radius:10px;background:none;color:var(--ink);font-size:14px}
+.seg button[aria-pressed=true]{background:var(--segon);box-shadow:var(--shadow)}
+#msg{margin-top:12px;font-size:14px;color:var(--mut)}
+#msg:empty{display:none}
+.demo{margin-top:12px;background:color-mix(in srgb,var(--y) 22%,var(--card));color:var(--ink);border-radius:14px;padding:10px 14px;font-size:14px}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="bar">
+      <div>
+        <p class="date" id="today">Whoop</p>
+        <h1>Zusammenfassung</h1>
+      </div>
+      <div class="acts">
+        <div class="seg hide" id="range" role="group" aria-label="Zeitraum">
+          <button data-r="30" aria-pressed="false">30 T</button>
+          <button data-r="90" aria-pressed="true">90 T</button>
+          <button data-r="365" aria-pressed="false">1 J</button>
+          <button data-r="0" aria-pressed="false">Alles</button>
+        </div>
+        <button class="icon" id="theme" aria-label="Dunklen Modus einschalten" title="Dunklen Modus einschalten">
+          <svg id="icMoon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <svg id="icSun" class="hide" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+        <label class="btn pri" for="file"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Export hochladen</label>
+        <input id="file" class="vh" type="file" accept=".zip,.csv,text/csv,application/zip" multiple>
+      </div>
+    </div>
+    <p id="msg" role="status"></p>
+    <p class="demo hide" id="demoBar">Du siehst Beispieldaten. Lade deinen eigenen Export hoch, um sie zu ersetzen.</p>
+  </div>
+</header>
+
+<style>
+.empty{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:20px}
+@media(max-width:820px){.empty{grid-template-columns:minmax(0,1fr)}}
+.drop{display:grid;place-items:center;text-align:center;min-height:360px;border:2px dashed var(--chip);cursor:pointer}
+.drop.over{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,var(--card))}
+.drop h2{font-size:clamp(28px,3.4vw,36px);margin:14px 0 6px}
+.steps{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:14px}
+.steps li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start}
+.steps .n{width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px}
+.steps b{font-weight:600}
+</style>
+<section class="wrap" id="empty">
+  <div class="empty">
+    <label class="card drop" id="drop" for="file">
+      <div>
+        <svg width="148" height="148" viewBox="0 0 148 148" aria-hidden="true">
+          <circle cx="74" cy="74" r="58" fill="none" style="stroke:var(--g);stroke-opacity:.18" stroke-width="18"/>
+          <circle cx="74" cy="74" r="58" fill="none" style="stroke:var(--g)" stroke-width="18" stroke-linecap="round" stroke-dasharray="255 365" transform="rotate(-90 74 74)"/>
+          <circle cx="74" cy="74" r="34" fill="none" style="stroke:var(--blue);stroke-opacity:.18" stroke-width="14"/>
+          <circle cx="74" cy="74" r="34" fill="none" style="stroke:var(--blue)" stroke-width="14" stroke-linecap="round" stroke-dasharray="150 214" transform="rotate(-90 74 74)"/>
+        </svg>
+        <h2>ZIP hier reinziehen</h2>
+        <p class="mut">oder antippen und die Datei auswählen.<br>Einzelne CSV-Dateien gehen auch.</p>
+      </div>
+    </label>
+    <div class="card">
+      <h2 style="font-size:24px">So kommst du an deine Daten</h2>
+      <ol class="steps">
+        <li><span class="n">1</span><p>In der Whoop-App unten rechts auf <b>Mehr</b>, dann <b>App-Einstellungen</b> und <b>Datenexport</b>.</p></li>
+        <li><span class="n">2</span><p>Auf <b>Export erstellen</b> tippen. Whoop schickt dir nach ein paar Minuten eine Mail mit Download-Link.</p></li>
+        <li><span class="n">3</span><p>Die ZIP-Datei herunterladen und hier hochladen. Sie enthält Zyklen, Schlaf, Workouts und Journal.</p></li>
+        <li><span class="n">4</span><p>Deine Daten werden privat in deinem Account gespeichert. Für neue Daten einfach später einen neuen Export hochladen.</p></li>
+      </ol>
+      <p style="margin-top:22px"><button id="demo">Erst mal Beispieldaten ansehen</button></p>
+    </div>
+  </div>
+</section>
+
+<main id="main" class="wrap hide" style="display:flex;flex-direction:column;gap:16px;padding-top:20px;padding-bottom:56px">
+
+<style>
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+.ringc{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.ring{position:relative;width:168px;height:168px;flex:none}
+.ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .c b{font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.ring .c b small{font-size:20px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.kpi{display:flex;flex-direction:column;gap:4px;padding:18px 20px}
+.kpi .big{margin-top:6px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.legend i.dash{height:0;width:16px;border-top:2px dashed var(--ink);border-radius:0}
+.chart{position:relative;height:240px;margin-top:18px}
+.chart.sm{height:170px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px;align-items:flex-end}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+</style>
+<section class="hero">
+  <div class="card ringc">
+    <div class="ring">
+      <svg width="168" height="168" viewBox="0 0 168 168" role="img" id="ringSvg" aria-label="Recovery">
+        <circle cx="84" cy="84" r="70" fill="none" id="ringBg" stroke-width="20"/>
+        <circle cx="84" cy="84" r="70" fill="none" id="ringFg" stroke-width="20" stroke-linecap="round" stroke-dasharray="0 440" transform="rotate(-90 84 84)"/>
+      </svg>
+      <div class="c"><b id="ringV">–</b><span class="tiny mut" style="font-weight:600">Recovery</span></div>
+    </div>
+    <div style="flex:1 1 200px;display:flex;flex-direction:column;gap:6px">
+      <p class="lab" id="ringLab"></p>
+      <h2 style="font-size:26px;line-height:1.12" id="ringHead"></h2>
+      <p class="mut" style="font-size:15px" id="ringText"></p>
+    </div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+</section>
+
+<section class="card">
+  <div class="head">
+    <div>
+      <h2 style="font-size:22px">Recovery</h2>
+      <p class="small mut" style="margin-top:2px" id="period"></p>
+    </div>
+    <div class="legend"><span><i style="background:var(--g)"></i>ab 67 %</span><span><i style="background:var(--y)"></i>34 bis 66 %</span><span><i style="background:var(--r)"></i>bis 33 %</span><span><i class="dash"></i>7-Tage-Schnitt</span></div>
+  </div>
+  <div class="chart"><canvas id="cRec" aria-label="Recovery pro Tag"></canvas></div>
+</section>
+
+<style>
+#aiOut h2{font-size:clamp(24px,2.6vw,30px);line-height:1.15;max-width:30ch;margin:16px 0}
+.pts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+.pt{background:var(--fill);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.pt .t{font-size:13px;font-weight:700}
+.pt h3{font-size:16px;letter-spacing:0;line-height:1.3}
+.pt p{font-size:15px;color:var(--ink2)}
+.tips{border-top:1px solid var(--sep);margin-top:16px;padding-top:14px;display:flex;flex-direction:column;gap:10px}
+.tips p{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.tips svg{flex:none;margin-top:1px}
+.wait{display:flex;gap:10px;align-items:center;color:var(--mut);margin-top:16px}
+.pulse{width:10px;height:10px;border-radius:50%;background:var(--purple-t);animation:p 1s ease-in-out infinite alternate}
+@keyframes p{from{opacity:.25}to{opacity:1}}
+</style>
+<section class="card" id="ai">
+  <div class="head" style="align-items:center">
+    <p class="lab" style="color:var(--purple-t)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>Highlights von Claude</p>
+    <button id="aiBtn">Auswertung erstellen</button>
+  </div>
+  <p class="small mut" id="aiSub" style="margin-top:8px">Claude bekommt eine Zusammenfassung des gewählten Zeitraums und schreibt dir, was auffällt.</p>
+  <div id="aiOut"></div>
+  <p class="tiny mut" style="margin-top:14px">Keine medizinische Beratung. Wenn dir Werte komisch vorkommen, lass es ärztlich abklären.</p>
+</section>
+
+<section class="grid2">
+  <div class="card">
+    <p class="lab" style="color:var(--teal-t)">HRV</p>
+    <p class="big" style="margin-top:6px" id="vHrv"></p>
+    <p class="tiny mut" style="margin-top:4px" id="sHrv"></p>
+    <div class="chart sm"><canvas id="cHrv" aria-label="HRV pro Tag"></canvas></div>
+  </div>
+  <div class="card">
+    <p class="lab" style="color:var(--pink-t)">Ruhepuls</p>
+    <p class="big" style="margin-top:6px" id="vRhr"></p>
+    <p class="tiny mut" style="margin-top:4px" id="sRhr"></p>
+    <div class="chart sm"><canvas id="cRhr" aria-label="Ruhepuls pro Tag"></canvas></div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="head">
+    <div>
+      <p class="lab" style="color:var(--indigo-t)">Schlaf</p>
+      <p class="big" style="margin-top:6px" id="vSleep"></p>
+      <p class="tiny mut" style="margin-top:4px" id="sSleep"></p>
+    </div>
+    <div class="legend"><span><i style="background:var(--awake)"></i>Wach</span><span><i style="background:var(--rem)"></i>REM</span><span><i style="background:var(--core)"></i>Leicht</span><span><i style="background:var(--deep)"></i>Tief</span><span><i class="dash"></i>Bedarf</span></div>
+  </div>
+  <div class="chart"><canvas id="cSleep" aria-label="Schlafphasen pro Nacht"></canvas></div>
+</section>
+
+<section class="card">
+  <p class="lab" style="color:var(--orange-t)">Strain</p>
+  <p class="big" style="margin-top:6px" id="vStrain"></p>
+  <p class="tiny mut" style="margin-top:4px" id="sStrain"></p>
+  <div class="chart sm"><canvas id="cStrain" aria-label="Strain pro Tag"></canvas></div>
+</section>
+
+<style>
+.rows{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.row{display:grid;grid-template-columns:2.2em minmax(0,1fr) 3.4em;gap:10px;align-items:center;font-size:15px}
+.row b{font-weight:600}
+.row .v{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.track{height:12px;background:var(--fill);border-radius:6px;overflow:hidden;position:relative}
+.track span{position:absolute;top:0;bottom:0;border-radius:6px}
+.jr{display:flex;flex-direction:column;gap:6px}
+.jr .q{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.jr .q b{font-variant-numeric:tabular-nums}
+.jr .track{height:10px;overflow:visible}
+.jr .track::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--chip)}
+.wo{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--sep)}
+.wo:last-child{border-bottom:0}
+.wo .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none}
+.wo .nm{flex:1;min-width:0}
+.wo .nm b{display:block;font-weight:600;overflow-wrap:anywhere}
+.none{color:var(--mut);font-size:15px;margin-top:14px}
+</style>
+<section class="grid3">
+  <div class="card">
+    <h2 style="font-size:20px">Nach Wochentag</h2>
+    <p class="small mut" style="margin-top:2px">Ø Recovery am Morgen</p>
+    <div class="rows" id="wd"></div>
+  </div>
+  <div class="card">
+    <h2 style="font-size:20px">Journal</h2>
+    <p class="small mut" style="margin-top:2px">Recovery am Tag danach, Ja gegen Nein, in Punkten</p>
+    <div class="rows" id="jr"></div>
+  </div>
+  <div class="card">
+    <h2 style="font-size:20px">Workouts</h2>
+    <p class="small mut" style="margin-top:2px">Gesamtzeit im Zeitraum</p>
+    <div id="wo" style="margin-top:6px"></div>
+  </div>
+</section>
+
+<style>
+.msgs{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.msgs:empty{display:none}
+.m{padding:10px 16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.m.u{align-self:flex-end;max-width:min(560px,85%);background:var(--blue);color:#fff;border-radius:20px 20px 6px 20px}
+.m.a{align-self:flex-start;max-width:min(680px,90%);background:var(--bubble);color:var(--ink);border-radius:20px 20px 20px 6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chips button{min-height:40px;padding:0 14px;font-size:14px;font-weight:500;background:var(--card);border:1px solid var(--chip)}
+.ask{display:flex;gap:10px;align-items:flex-end;background:var(--fill);border-radius:24px;padding:6px 6px 6px 18px;margin-top:16px}
+.ask textarea{flex:1;border:0;background:transparent;font:inherit;font-size:16px;color:var(--ink);resize:none;min-height:40px;padding:9px 0;outline:none}
+.ask textarea::placeholder{color:var(--mut)}
+.ask button{width:40px;min-height:40px;height:40px;padding:0;border-radius:50%;background:var(--blue);color:#fff;flex:none}
+</style>
+<section class="card">
+  <h2 style="font-size:22px">Frag Claude</h2>
+  <p class="small mut" style="margin-top:2px">Antworten beziehen sich auf den gewählten Zeitraum.</p>
+  <div class="msgs" id="msgs"></div>
+  <div class="chips" id="chips">
+    <button>Warum war meine Recovery zuletzt schlechter?</button>
+    <button>Wie wirkt sich mein Training auf den nächsten Tag aus?</button>
+    <button>Wann sollte ich am besten ins Bett gehen?</button>
+    <button>Trainiere ich zu viel oder zu wenig?</button>
+  </div>
+  <form class="ask" id="askForm">
+    <label for="q" class="vh">Frage an Claude</label>
+    <textarea id="q" rows="1" placeholder="Frag etwas zu deinen Daten"></textarea>
+    <button id="send" type="submit" aria-label="Senden"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+  </form>
+</section>
+
+<footer style="display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:center;padding-top:8px">
+  <p class="tiny mut" id="sub"></p>
+  <button id="clear" style="background:none;color:var(--r-t);min-height:40px;padding:0 4px">Daten löschen</button>
+</footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+
+/* ---------- Parsing ---------- */
+const F=['key','day','rec','rhr','hrv','skin','spo2','strain','kcal','maxhr','avghr','sp','rr','asleep','inbed','light','deep','rem','awake','need','debt','eff','cons','onset','wake'];
+const W=['day','start','name','min','strain','kcal','avghr','maxhr'];
+const CM={rec:[['recovery score'],['erholung']],rhr:[['resting heart'],['ruhepuls'],['ruheherz']],hrv:[['heart rate variability'],['variabilit']],skin:[['skin temp'],['hauttemp']],spo2:[['blood oxygen'],['sauerstoff']],strain:[['day strain'],['tagesbelastung']],kcal:[['energy burned'],['energie']],maxhr:[['max hr'],['max','herz']],avghr:[['average hr'],['durchschn','herz']],onset:[['sleep onset'],['einschlaf']],wake:[['wake onset'],['aufwach']],sp:[['sleep performance'],['schlafleistung']],rr:[['respiratory'],['atem']],asleep:[['asleep duration'],['schlafdauer']],inbed:[['in bed duration'],['im bett']],light:[['light sleep'],['leicht']],deep:[['deep'],['tiefschlaf']],rem:[['rem duration'],['rem']],awake:[['awake duration'],['wach']],need:[['sleep need'],['schlafbedarf']],debt:[['sleep debt'],['schlafdefizit']],eff:[['sleep efficiency'],['schlafeffizienz']],cons:[['sleep consistency'],['schlafkonsistenz']]};
+const col=(hs,alts)=>{for(const a of alts){const h=hs.find(h=>a.every(n=>h.toLowerCase().includes(n)));if(h)return h}return null};
+const num=v=>{if(v==null||v==='')return null;const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?null:n};
+const dpart=s=>{const m=/^(\d{4}-\d{2}-\d{2})/.exec(String(s||'').trim());return m?m[1]:null};
+const hpart=s=>{const m=/[ T](\d{1,2}):(\d{2})/.exec(String(s||''));return m?+m[1]+ +m[2]/60:null};
+const yes=v=>/^(true|yes|ja|wahr|1)$/i.test(String(v||'').trim());
+
+function kind(hs){
+  const l=hs.join('|').toLowerCase();
+  if(l.includes('activity name')||l.includes('workout start')||l.includes('aktivit'))return'w';
+  if(l.includes('question')||l.includes('frage'))return'j';
+  if(/(^|\|)nap(\||$)/.test(l)||l.includes('nickerchen'))return's';
+  if(l.includes('recovery')||l.includes('day strain')||l.includes('erholung')||l.includes('belastung'))return'c';
+  return null;
+}
+function parseCycles(rows,hs,sleepOnly){
+  const hk=col(hs,[['cycle start'],['zyklus','start']]),nap=col(hs,[['nap'],['nickerchen']]),m={};
+  for(const f in CM)m[f]=col(hs,CM[f]);
+  if(sleepOnly)for(const f of ['rec','rhr','hrv','skin','spo2','strain','kcal','maxhr','avghr'])m[f]=null;
+  const out=[];
+  for(const r of rows){
+    const key=r[hk];if(!key||!dpart(key))continue;
+    if(nap&&yes(r[nap]))continue;
+    const o={key:String(key).trim(),day:dpart(r[m.wake])||dpart(key)};
+    for(const f of F.slice(2))o[f]=m[f]?(f==='onset'||f==='wake'?hpart(r[m[f]]):num(r[m[f]])):null;
+    out.push(o);
+  }
+  return out;
+}
+function parseWorkouts(rows,hs){
+  const st=col(hs,[['workout start'],['start']]),du=col(hs,[['duration'],['dauer']]),nm=col(hs,[['activity name'],['aktivit']]),
+    sr=col(hs,[['activity strain'],['belastung']]),kc=col(hs,[['energy burned'],['energie']]),av=col(hs,[['average hr'],['durchschn']]),mx=col(hs,[['max hr'],['max']]);
+  const out=[];
+  for(const r of rows){
+    const d=dpart(r[st]);if(!d)continue;
+    out.push({day:d,start:hpart(r[st]),name:String(r[nm]||'Workout').trim(),min:num(r[du]),strain:num(r[sr]),kcal:num(r[kc]),avghr:num(r[av]),maxhr:num(r[mx])});
+  }
+  return out;
+}
+function parseJournal(rows,hs){
+  const hk=col(hs,[['cycle start'],['zyklus','start']]),q=col(hs,[['question'],['frage']]),y=col(hs,[['answered yes'],['ja']]);
+  const out=[];
+  for(const r of rows){const k=r[hk],t=r[q];if(!k||!t||!dpart(k))continue;out.push({key:String(k).trim(),q:String(t).trim(),yes:yes(r[y])})}
+  return out;
+}
+
+/* ---------- State ---------- */
+const S={cycles:new Map(),workouts:[],journal:[],demo:false,range:90,hist:[],ai:null};
+let db=null,base=null;
+
+function merge(p){
+  // p: {cycles:[], sleeps:[], workouts:[], journal:[]}
+  for(const c of p.cycles)S.cycles.set(c.key,{...(S.cycles.get(c.key)||{}),...c});
+  for(const s of p.sleeps){const c=S.cycles.get(s.key)||{key:s.key,day:s.day};for(const f of F.slice(2))if(c[f]==null&&s[f]!=null)c[f]=s[f];S.cycles.set(s.key,c)}
+  const wm=new Set(p.workouts.map(w=>w.day.slice(0,7)));
+  if(wm.size)S.workouts=S.workouts.filter(w=>!wm.has(w.day.slice(0,7))).concat(p.workouts);
+  const jm=new Set(p.journal.map(j=>j.key.slice(0,7)));
+  if(jm.size)S.journal=S.journal.filter(j=>!jm.has(j.key.slice(0,7))).concat(p.journal);
+  return {c:new Set([...p.cycles,...p.sleeps].map(c=>c.day.slice(0,7))),w:wm,j:jm};
+}
+
+async function readFiles(files){
+  const texts=[];
+  for(const f of files){
+    if(/\.zip$/i.test(f.name)||f.type.includes('zip')){
+      const z=await JSZip.loadAsync(f);
+      for(const n of Object.keys(z.files))if(/\.csv$/i.test(n)&&!z.files[n].dir&&!n.includes('__MACOSX'))texts.push([n,await z.files[n].async('string')]);
+    }else texts.push([f.name,await f.text()]);
+  }
+  const p={cycles:[],sleeps:[],workouts:[],journal:[]},unk=[];
+  for(const [n,t] of texts){
+    const r=Papa.parse(t.replace(/^\uFEFF/,''),{header:true,skipEmptyLines:true});
+    const hs=r.meta.fields||[],k=kind(hs);
+    if(k==='c')p.cycles.push(...parseCycles(r.data,hs));
+    else if(k==='s')p.sleeps.push(...parseCycles(r.data,hs,true));
+    else if(k==='w')p.workouts.push(...parseWorkouts(r.data,hs));
+    else if(k==='j')p.journal.push(...parseJournal(r.data,hs));
+    else unk.push(n);
+  }
+  return {p,unk,count:texts.length};
+}
+
+async function onFiles(files){
+  if(!files||!files.length)return;
+  msg('Lese Dateien …');
+  try{
+    const {p,unk,count}=await readFiles([...files]);
+    const total=p.cycles.length+p.sleeps.length+p.workouts.length+p.journal.length;
+    if(!total){msg(count?'In den Dateien habe ich keine Whoop-Daten erkannt. Ist das der Export aus der Whoop-App?':'Keine CSV-Dateien gefunden.');return}
+    if(S.demo){S.cycles.clear();S.workouts=[];S.journal=[];S.demo=false;S.ai=null;S.hist=[]}
+    const months=merge(p);
+    render();
+    const info=`${p.cycles.length||p.sleeps.length} Tage, ${p.workouts.length} Workouts, ${p.journal.length} Journal-Einträge eingelesen`+(unk.length?` (nicht erkannt: ${unk.join(', ')})`:'');
+    msg(info+(db?' · speichere …':''));
+    if(db){await save(months);msg(info+' · gespeichert.')}
+    else msg(info+'. Speichern geht gerade nicht, beim nächsten Öffnen musst du neu hochladen.');
+  }catch(e){console.error(e);msg('Beim Einlesen ist etwas schiefgelaufen: '+(e.message||e))}
+}
+
+/* ---------- Storage (privat pro Person) ---------- */
+async function save(m){
+  const docs=[];
+  for(const mo of m.c)docs.push(['c-'+mo,'c',[...S.cycles.values()].filter(c=>c.day.startsWith(mo)).map(c=>F.map(f=>c[f]??null))]);
+  for(const mo of m.w)docs.push(['w-'+mo,'w',S.workouts.filter(w=>w.day.startsWith(mo)).map(w=>W.map(f=>w[f]??null))]);
+  for(const mo of m.j)docs.push(['j-'+mo,'j',S.journal.filter(j=>j.key.startsWith(mo)).map(j=>[j.key,j.q,j.yes?1:0])]);
+  for(const [n,k,rows] of docs)await db.doc(base+'/'+n).set({n,k,json:JSON.stringify(rows)});
+}
+async function load(){
+  const snap=await db.collection(base).get();
+  if(S.demo)return false;
+  let any=false;
+  for(const d of snap.docs){
+    const v=d.data();if(!v||!v.json)continue;
+    let rows;try{rows=JSON.parse(v.json)}catch{continue}
+    if(v.k==='c')for(const r of rows){const o={};F.forEach((f,i)=>o[f]=r[i]);if(!S.cycles.has(o.key))S.cycles.set(o.key,o);any=true}
+    else if(v.k==='w'){S.workouts.push(...rows.map(r=>Object.fromEntries(W.map((f,i)=>[f,r[i]]))));any=true}
+    else if(v.k==='j'){S.journal.push(...rows.map(r=>({key:r[0],q:r[1],yes:!!r[2]})));any=true}
+    else if(v.k==='ai'){try{S.ai=JSON.parse(v.json)}catch{}}
+  }
+  return any;
+}
+async function wipe(){
+  if(S.demo||!db){reset();return}
+  msg('Lösche …');
+  try{const snap=await db.collection(base).get();for(const d of snap.docs){const v=d.data();await db.doc(base+'/'+(v&&v.n||d.id)).delete()}reset();msg('Deine gespeicherten Whoop-Daten sind gelöscht.')}
+  catch(e){msg('Löschen hat nicht geklappt: '+(e.message||e))}
+}
+function reset(){S.cycles.clear();S.workouts=[];S.journal=[];S.demo=false;S.ai=null;S.hist=[];render()}
+
+/* ---------- Rechnen ---------- */
+const avg=a=>{const v=a.filter(x=>x!=null&&!isNaN(x));return v.length?v.reduce((s,x)=>s+x,0)/v.length:null};
+const r1=(x,d=1)=>x==null?null:Math.round(x*10**d)/10**d;
+const roll=(a,n=7)=>a.map((_,i)=>avg(a.slice(Math.max(0,i-n+1),i+1)));
+function pear(xs,ys){const p=xs.map((x,i)=>[x,ys[i]]).filter(([x,y])=>x!=null&&y!=null);if(p.length<10)return null;const mx=avg(p.map(q=>q[0])),my=avg(p.map(q=>q[1]));let a=0,b=0,c=0;for(const [x,y] of p){a+=(x-mx)*(y-my);b+=(x-mx)**2;c+=(y-my)**2}return b&&c?a/Math.sqrt(b*c):null}
+const addDays=(d,n)=>{const [y,m,dd]=d.split('-').map(Number);const t=new Date(y,m-1,dd+n);return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`};
+const wday=d=>{const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).getDay()};
+const fmtD=d=>{if(!d)return'';const [y,m,dd]=d.split('-');return `${dd}.${m}.`};
+const fmtDL=d=>{if(!d)return'';const [y,m,dd]=d.split('-');return `${WD[wday(d)]}, ${dd}.${m}.${y}`};
+const de=(x,d=0)=>x==null?'–':x.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const hm=h=>{if(h==null)return'–';let m=Math.round((h%24+24)%24*60);return `${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`};
+const dur=min=>min==null?'–':`${Math.floor(min/60)}:${String(Math.round(min%60)).padStart(2,'0')} h`;
+const bed=h=>h==null?null:(h<15?h+24:h);
+const status=r=>r==null?null:r>=67?'g':r>=34?'y':'r';
+const SN={g:'grün',y:'gelb',r:'rot'};
+
+function all(){return [...S.cycles.values()].filter(c=>c.day).sort((a,b)=>a.key<b.key?-1:1)}
+function slice(n){
+  const a=all();if(!a.length)return{days:[],prev:[],from:null,to:null,all:a};
+  const to=a[a.length-1].day;
+  if(!n)return{days:a,prev:[],from:a[0].day,to,all:a};
+  const from=addDays(to,-(n-1)),pf=addDays(from,-n);
+  return{days:a.filter(c=>c.day>=from),prev:a.filter(c=>c.day>=pf&&c.day<from),from,to,all:a};
+}
+
+function journalFx(cycles,fromDay){
+  const idx=new Map(cycles.map((c,i)=>[c.key,i])),by={};
+  for(const j of S.journal){
+    const i=idx.get(j.key);if(i==null)continue;
+    const nx=cycles[i+1];if(!nx||nx.rec==null)continue;
+    if(fromDay&&cycles[i].day<fromDay)continue;
+    (by[j.q]??={y:[],n:[]})[j.yes?'y':'n'].push(nx.rec);
+  }
+  return Object.entries(by).filter(([,v])=>v.y.length>=3&&v.n.length>=3)
+    .map(([q,v])=>({q,ja:v.y.length,nein:v.n.length,recJa:r1(avg(v.y)),recNein:r1(avg(v.n)),diff:r1(avg(v.y)-avg(v.n))}))
+    .sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff));
+}
+function workoutsIn(from,to){
+  const ws=S.workouts.filter(w=>(!from||w.day>=from)&&(!to||w.day<=to)),g={};
+  for(const w of ws){const o=(g[w.name]??={name:w.name,n:0,min:0,str:[]});o.n++;o.min+=w.min||0;o.str.push(w.strain)}
+  return Object.values(g).map(o=>({aktivitaet:o.name,anzahl:o.n,minuten:Math.round(o.min),strain:r1(avg(o.str))})).sort((a,b)=>b.minuten-a.minuten);
+}
+function weekdays(days){return [1,2,3,4,5,6,0].map(w=>{const v=days.filter(d=>wday(d.day)===w).map(d=>d.rec);return{tag:WD[w],recovery:r1(avg(v),0),n:v.filter(x=>x!=null).length}})}
+
+function summary(){
+  const {days,prev,from,to,all:a}=slice(S.range);
+  const m=(arr,f,d=1)=>r1(avg(arr.map(x=>x[f])),d);
+  const block=arr=>({recovery:m(arr,'rec',0),hrv_ms:m(arr,'hrv'),ruhepuls:m(arr,'rhr'),schlaf_h:r1(avg(arr.map(x=>x.asleep))/60,2),schlafbedarf_h:r1(avg(arr.map(x=>x.need))/60,2),schlafeffizienz:m(arr,'eff',0),schlafleistung:m(arr,'sp',0),schlafkonsistenz:m(arr,'cons',0),tiefschlaf_h:r1(avg(arr.map(x=>x.deep))/60,2),rem_h:r1(avg(arr.map(x=>x.rem))/60,2),einschlafzeit:hm(avg(arr.map(x=>bed(x.onset)))),aufwachzeit:hm(avg(arr.map(x=>x.wake))),strain:m(arr,'strain'),atemfrequenz:m(arr,'rr'),hauttemp:m(arr,'skin',2),spo2:m(arr,'spo2')});
+  const weeks=[];for(let i=days.length;i>0&&weeks.length<12;i-=7){const w=days.slice(Math.max(0,i-7),i);weeks.unshift({ab:w[0].day,recovery:m(w,'rec',0),hrv:m(w,'hrv'),schlaf_h:r1(avg(w.map(x=>x.asleep))/60,1),strain:m(w,'strain')})}
+  const ix=new Map(a.map((c,i)=>[c.key,i]));
+  const nextRec=days.map(c=>{const n=a[ix.get(c.key)+1];return n?n.rec:null});
+  const rated=days.filter(d=>d.rec!=null);
+  const top=[...rated].sort((x,y)=>y.rec-x.rec);
+  const pick=d=>({tag:d.day,recovery:d.rec,hrv:d.hrv,schlaf_h:r1(d.asleep/60,1),strain_vortag:(a[ix.get(d.key)-1]||{}).strain??null});
+  return{
+    zeitraum:{von:from,bis:to,tage:days.length,daten_insgesamt_seit:a[0]?.day||null},
+    durchschnitt:block(days),
+    vergleich_vorheriger_gleich_langer_zeitraum:prev.length>=7?block(prev):null,
+    letzte_7_tage:block(days.slice(-7)),
+    verteilung_recovery:{gruen:rated.filter(d=>d.rec>=67).length,gelb:rated.filter(d=>d.rec>=34&&d.rec<67).length,rot:rated.filter(d=>d.rec<34).length},
+    wochen:weeks,
+    wochentage:weekdays(days),
+    korrelationen_pearson_r:{schlafdauer_vs_recovery:r1(pear(days.map(d=>d.asleep),days.map(d=>d.rec)),2),hrv_vs_recovery:r1(pear(days.map(d=>d.hrv),days.map(d=>d.rec)),2),strain_vs_recovery_naechster_tag:r1(pear(days.map(d=>d.strain),nextRec),2),einschlafzeit_vs_recovery:r1(pear(days.map(d=>bed(d.onset)),days.map(d=>d.rec)),2),schlafkonsistenz_vs_recovery:r1(pear(days.map(d=>d.cons),days.map(d=>d.rec)),2)},
+    journal_recovery_am_naechsten_tag:journalFx(a,from).slice(0,12),
+    workouts:workoutsIn(from,to).slice(0,10),
+    beste_tage:top.slice(0,3).map(pick),
+    schlechteste_tage:top.slice(-3).reverse().map(pick),
+    letzte_10_tage:days.slice(-10).map(d=>({tag:d.day,recovery:d.rec,hrv:d.hrv,ruhepuls:d.rhr,schlaf_h:r1(d.asleep/60,1),strain:d.strain}))
+  };
+}
+
+
+/* ---------- Theme ---------- */
+const root=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)');
+let pref=null;try{pref=localStorage.getItem('whoop-theme')}catch(e){}
+const isDark=()=>pref?pref==='dark':root.dataset.theme?root.dataset.theme==='dark':mq.matches;
+const V=n=>getComputedStyle(root).getPropertyValue('--'+n).trim();
+const rgba=(hex,a)=>{const h=hex.replace('#','');const n=parseInt(h.length===3?h.split('').map(c=>c+c).join(''):h,16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
+function applyTheme(){
+  const d=isDark();root.classList.toggle('dk',d);
+  $('icMoon').classList.toggle('hide',d);$('icSun').classList.toggle('hide',!d);
+  const l=d?'Hellen Modus einschalten':'Dunklen Modus einschalten';$('theme').setAttribute('aria-label',l);$('theme').title=l;
+  if(S.cycles.size)render();
+}
+$('theme').addEventListener('click',()=>{pref=isDark()?'light':'dark';try{localStorage.setItem('whoop-theme',pref)}catch(e){}applyTheme()});
+mq.addEventListener?.('change',()=>{if(!pref)applyTheme()});
+new MutationObserver(()=>{if(!pref)applyTheme()}).observe(root,{attributes:true,attributeFilter:['data-theme']});
+
+/* ---------- Rendern ---------- */
+const charts={};
+function mk(id,cfg){charts[id]?.destroy();charts[id]=new Chart($(id),cfg)}
+function opts(labels,ymax,unit){
+  const mut=V('mut'),sep=V('sep'),ink=V('ink'),card=V('card');
+  return{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{display:false},
+      tooltip:{backgroundColor:card,borderColor:sep,borderWidth:1,titleColor:ink,bodyColor:ink,footerColor:mut,padding:10,cornerRadius:12,titleFont:{weight:'600',size:14},bodyFont:{size:14},footerFont:{size:13,weight:'400'},boxPadding:4,
+        callbacks:{title:i=>fmtDL(labels[i[0].dataIndex]),label:c=>c.raw==null?null:`${c.dataset.label}: ${de(c.raw,unit==='str'?1:0)}${unit==='%'?' %':unit==='ms'?' ms':unit==='bpm'?' bpm':''}`}}},
+    scales:{x:{grid:{display:false},border:{color:sep},ticks:{color:mut,maxRotation:0,autoSkip:true,maxTicksLimit:6,font:{size:13},callback(v){return fmtD(labels[v])}}},
+      y:{min:0,max:ymax,position:'right',grid:{color:sep},border:{display:false},ticks:{color:mut,font:{size:13},maxTicksLimit:5}}}};
+}
+const bp=n=>n>200?1:0.8;
+const COLS=()=>({g:V('g'),y:V('y'),r:V('r')});
+const dlt=(v,p,d,u)=>{if(v==null||p==null)return S.range?'kein Vergleich':'ganzer Zeitraum';const x=v-p;return Math.abs(x)<(d?0.05:0.5)?'wie im Zeitraum davor':`${x>=0?'+':'−'}${de(Math.abs(x),d)}${u||''} zum Zeitraum davor`};
+const bigNum=(el,v,d,u)=>{const e=$(el);e.textContent=de(v,d);const s=document.createElement('small');s.textContent=u;e.append(s)};
+const hmin=min=>min==null?'–':`${Math.floor(min/60)} Std ${Math.round(min%60)} Min`;
+const TAG={schlaf:'indigo-t',hrv:'teal-t',ruhepuls:'pink-t',training:'orange-t',strain:'orange-t',journal:'pink-t',recovery:'g-t'};
+
+function render(){
+  const has=S.cycles.size>0;
+  $('empty').classList.toggle('hide',has);$('main').classList.toggle('hide',!has);
+  $('range').classList.toggle('hide',!has);$('demoBar').classList.toggle('hide',!S.demo);
+  for(const b of $('range').querySelectorAll('button'))b.setAttribute('aria-pressed',String(+b.dataset.r===S.range));
+  if(!has)return;
+  const {days,prev,from,to,all:a}=slice(S.range),C=COLS(),ink=V('ink');
+  const pv=prev.length>=7;
+  $('sub').textContent=`${a.length} Tage gespeichert, vom ${fmtDL(a[0].day)} bis ${fmtDL(a[a.length-1].day)}.`+(S.demo?' Beispieldaten.':'');
+  $('period').textContent=`${fmtDL(from)} bis ${fmtDL(to)} · ${days.length} Tage`;
+
+  // Ring
+  const last=[...days].reverse().find(d=>d.rec!=null)||{};
+  const st=status(last.rec),lbl={g:'im grünen Bereich',y:'im gelben Bereich',r:'im roten Bereich'}[st]||'';
+  const isToday=last.day===addDays(new Date().toLocaleDateString('sv-SE'),0);
+  $('ringBg').style.stroke=C[st]||V('chip');$('ringBg').style.strokeOpacity='.18';
+  $('ringFg').style.stroke=C[st]||V('chip');$('ringFg').setAttribute('stroke-dasharray',`${((last.rec||0)/100*439.8).toFixed(1)} 439.8`);
+  $('ringSvg').setAttribute('aria-label',`Recovery ${last.rec??'unbekannt'} Prozent`);
+  $('ringV').textContent=last.rec??'–';if(last.rec!=null){const s=document.createElement('small');s.textContent='%';$('ringV').append(s)}
+  $('ringLab').textContent=(isToday?'Heute ':`Zuletzt (${fmtDL(last.day)}) `)+lbl;$('ringLab').style.color=V(st==='g'?'g-t':st==='r'?'r-t':'orange-t');
+  $('ringHead').textContent={g:'Dein Körper ist bereit für ein hartes Training.',y:'Heute lieber moderat trainieren.',r:'Heute steht Erholung im Vordergrund.'}[st]||'Noch keine Recovery-Werte.';
+  const rv=avg(days.map(d=>d.rec)),rp=pv?avg(prev.map(d=>d.rec)):null;
+  let t=[last.asleep!=null?hmin(last.asleep)+' geschlafen':null,last.hrv!=null?`HRV ${de(last.hrv)} ms`:null].filter(Boolean).join(', ');
+  if(rv!=null){t+=(t?'. ':'')+`Im Schnitt der letzten ${S.range?days.length+' Tage':'Zeit'} lag deine Recovery bei ${de(rv)}\u00a0%`;if(rp!=null){const dd=Math.round(rv-rp);t+=Math.abs(dd)<1?', genau wie davor.':dd>0?`, ${dd} Punkte besser als davor.`:`, ${-dd} Punkte schlechter als davor.`}else t+='.'}
+  $('ringText').textContent=t;
+
+  // KPIs
+  const K=[['HRV','hrv','ms',0,'teal','teal-t',' ms'],['Ruhepuls','rhr','bpm',0,'pink','pink-t',' bpm'],['Schlaf','asleep','Std',1,'deep','indigo-t',' Std'],['Strain','strain','von 21',1,'orange','orange-t','']];
+  const kv=(arr,f)=>{const v=avg(arr.map(x=>x[f]));return f==='asleep'&&v!=null?v/60:v};
+  $('kpis').innerHTML=K.map(([l,f,u,d,c,tc,du])=>{const v=kv(days,f),p=pv?kv(prev,f):null;
+    return `<div class="card kpi"><p class="lab" style="color:var(--${tc})"><span class="dot" style="background:var(--${c})"></span>${esc(l)}</p><p class="big">${esc(de(v,d))}<small>${esc(u)}</small></p><p class="tiny mut">${esc(f==='asleep'?dlt(v==null?null:v*60,p==null?null:p*60,0,' Min'):dlt(v,p,d,du))}</p></div>`}).join('');
+
+  const L=days.map(d=>d.day),n=L.length;
+  // Recovery
+  const rec=days.map(d=>d.rec);
+  mk('cRec',{type:'bar',data:{labels:L,datasets:[
+    {type:'line',label:'7-Tage-Schnitt',data:roll(rec),borderColor:ink,borderWidth:2,pointRadius:0,tension:.3,spanGaps:true,order:0},
+    {label:'Recovery',data:rec,backgroundColor:rec.map(r=>C[status(r)]||V('chip')),borderRadius:4,borderSkipped:'bottom',barPercentage:bp(n),categoryPercentage:.9,order:1}]},
+    options:(o=>{o.plugins.tooltip.callbacks.label=c=>c.raw==null?null:c.dataset.label==='Recovery'?`Recovery: ${de(c.raw)} % (${SN[status(c.raw)]})`:`7-Tage-Schnitt: ${de(c.raw)} %`;return o})(opts(L,100,'%'))});
+
+  // HRV / Ruhepuls
+  const line=(id,label,data,c,u,pad)=>{const o=opts(L,null,u),v=data.filter(x=>x!=null);if(v.length){o.scales.y.min=Math.max(0,Math.floor(Math.min(...v)-pad));o.scales.y.max=Math.ceil(Math.max(...v)+pad)}
+    mk(id,{type:'line',data:{labels:L,datasets:[{label,data,borderColor:c,backgroundColor:rgba(c,.12),fill:'start',borderWidth:2,pointRadius:0,pointHoverRadius:5,tension:.25,spanGaps:true},{label:'7-Tage-Schnitt',data:roll(data),borderColor:ink,borderWidth:1.5,borderDash:[5,4],pointRadius:0,tension:.3,spanGaps:true}]},options:o})};
+  const hrv=days.map(d=>d.hrv),rhr=days.map(d=>d.rhr);
+  line('cHrv','HRV',hrv,V('teal'),'ms',8);line('cRhr','Ruhepuls',rhr,V('pink'),'bpm',4);
+  bigNum('vHrv',avg(hrv),0,'ms');bigNum('vRhr',avg(rhr),0,'bpm');
+  const mx=a=>{const v=a.filter(x=>x!=null);return v.length?Math.max(...v):null},mn=a=>{const v=a.filter(x=>x!=null);return v.length?Math.min(...v):null};
+  $('sHrv').textContent=`Ø im Zeitraum · höchster Wert ${de(mx(hrv))} ms · ${dlt(avg(hrv),pv?avg(prev.map(x=>x.hrv)):null,0,' ms')}`;
+  $('sRhr').textContent=`Ø im Zeitraum · niedrigster Wert ${de(mn(rhr))} bpm · ${dlt(avg(rhr),pv?avg(prev.map(x=>x.rhr)):null,0,' bpm')}`;
+
+  // Schlaf
+  const sd=days.slice(-Math.min(days.length,60)),SL=sd.map(d=>d.day),hh=f=>sd.map(d=>d[f]==null?null:d[f]/60);
+  {const o=opts(SL,null,'h');o.scales.x.stacked=true;o.scales.y.stacked=true;o.scales.y.max=undefined;o.scales.x.ticks.callback=function(v){return fmtD(SL[v])};
+   o.plugins.tooltip.callbacks.title=i=>fmtDL(SL[i[0].dataIndex]);
+   o.plugins.tooltip.callbacks.label=c=>c.raw==null?null:`${c.dataset.label}: ${hmin(c.raw*60)}`;
+   o.plugins.tooltip.callbacks.footer=i=>{const d=sd[i[0].dataIndex];return d.asleep!=null?`Geschlafen: ${hmin(d.asleep)}${d.onset!=null?` · ${hm(d.onset)} bis ${hm(d.wake)}`:''}`:''};
+   const card=V('card'),sb=(label,f,c,r)=>({label,data:hh(f),backgroundColor:c,borderColor:card,borderWidth:{top:2},borderSkipped:false,borderRadius:r,barPercentage:sd.length>40?.9:.75,categoryPercentage:.9,stack:'s'});
+   mk('cSleep',{type:'bar',data:{labels:SL,datasets:[sb('Tief','deep',V('deep'),{bottomLeft:3,bottomRight:3}),sb('Leicht','light',V('core'),0),sb('REM','rem',V('rem'),0),sb('Wach','awake',V('awake'),{topLeft:3,topRight:3}),
+     {type:'line',label:'Bedarf',data:hh('need'),borderColor:ink,borderWidth:1.5,borderDash:[5,4],pointRadius:0,tension:.3,spanGaps:true,stack:'need'}]},options:o})}
+  const sa=avg(days.map(d=>d.asleep));
+  {const e=$('vSleep');e.textContent='';if(sa==null)e.textContent='–';else{e.append(String(Math.floor(sa/60)));const a1=document.createElement('small');a1.textContent='Std';a1.style.marginRight='6px';e.append(a1,String(Math.round(sa%60)));const a2=document.createElement('small');a2.textContent='Min';e.append(a2)}}
+  $('sSleep').textContent=`Ø pro Nacht · Bedarf ${hmin(avg(days.map(d=>d.need)))} · Effizienz ${de(avg(days.map(d=>d.eff)))} % · eingeschlafen Ø ${hm(avg(days.map(d=>bed(d.onset))))}, aufgewacht Ø ${hm(avg(days.map(d=>d.wake)))}`+(days.length>60?' · Diagramm: letzte 60 Nächte':'');
+
+  // Strain
+  const str=days.map(d=>d.strain),or=V('orange');
+  mk('cStrain',{type:'bar',data:{labels:L,datasets:[{label:'Strain',data:str,backgroundColor:or,borderRadius:4,borderSkipped:'bottom',barPercentage:bp(n),categoryPercentage:.9}]},options:opts(L,21,'str')});
+  const wsIn=S.workouts.filter(w=>w.day>=from&&w.day<=to);
+  bigNum('vStrain',avg(str),1,'Ø pro Tag');
+  $('sStrain').textContent=`Skala 0 bis 21 · höchster Wert ${de(mx(str),1)} · ${wsIn.length} Workouts, ${de(wsIn.length/Math.max(1,days.length/7),1)} pro Woche`;
+
+  // Wochentage
+  $('wd').innerHTML=weekdays(days).map(w=>`<div class="row"><b>${esc(w.tag)}</b><span class="track"><span style="left:0;width:${w.recovery||0}%;background:var(--${status(w.recovery)||'chip'})"></span></span><span class="v">${w.recovery==null?'–':esc(w.recovery)+' %'}</span></div>`).join('');
+  // Journal
+  const jf=journalFx(a,from).slice(0,6),mxd=Math.max(10,...jf.map(j=>Math.abs(j.diff)));
+  $('jr').innerHTML=jf.length?jf.map(j=>{const w=Math.abs(j.diff)/mxd*50,pos=j.diff>=0;return `<div class="jr" title="Ja: ${esc(j.ja)}×, Ø ${esc(j.recJa)} %. Nein: ${esc(j.nein)}×, Ø ${esc(j.recNein)} %."><div class="q"><span>${esc(j.q)}</span><b style="color:var(--${pos?'g-t':'r-t'})">${j.diff>0?'+':j.diff<0?'−':''}${esc(de(Math.abs(j.diff)))}</b></div><span class="track"><span style="left:${pos?50:50-w}%;width:${w}%;background:var(--${pos?'g':'r'})"></span></span></div>`}).join('')
+    :`<p class="none">${S.journal.length?'Zu wenige Journal-Antworten in diesem Zeitraum. Probier einen längeren.':'Keine Journal-Daten im Export.'}</p>`;
+  // Workouts
+  const TI=[['tint-g','g-t'],['tint-o','orange-t'],['tint-b','blue'],['tint-p','purple-t']];
+  const wo=workoutsIn(from,to).slice(0,6);
+  $('wo').innerHTML=wo.length?wo.map((w,i)=>{const [bg,c]=TI[i%4];return `<div class="wo"><span class="ic" style="background:var(--${bg});color:var(--${c})"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><span class="nm"><b>${esc(w.aktivitaet)}</b><span class="tiny mut">${esc(w.anzahl)} Einheiten · Ø Strain ${esc(de(w.strain,1))}</span></span><b style="font-variant-numeric:tabular-nums">${esc(dur(w.minuten))}</b></div>`}).join('')
+    :'<p class="none">Keine Workouts in diesem Zeitraum.</p>';
+
+  renderAI();renderChat();
+}
+
+/* ---------- Claude ---------- */
+let sampleP=null;const getSample=()=>sampleP??=(window.claude?.use?claude.use('sample'):Promise.resolve(null));
+const errText=e=>e?.code==='not_granted'?'Du hast Claude den Zugriff nicht erlaubt.':e?.code==='rate_limited'?'Gerade zu viele Anfragen, probier es gleich nochmal.':'Claude konnte gerade nicht antworten'+(e?.message?': '+e.message:'.');
+const CTX=()=>`Hier ist eine Zusammenfassung von Whoop-Daten (Fitness-Tracker) einer Person als JSON. Zeiten sind Ortszeit, Recovery in Prozent (grün ab 67, gelb 34 bis 66, rot bis 33), Strain auf der Whoop-Skala 0 bis 21, HRV in ms, Ruhepuls in bpm. Bei den Journal-Werten ist recJa/recNein die durchschnittliche Recovery am nächsten Tag, je nachdem ob die Frage mit Ja oder Nein beantwortet wurde.\n\nDATEN:\n${JSON.stringify(summary())}\n\n`;
+const CHECK='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="stroke:var(--g)"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>';
+
+async function analyse(){
+  const out=$('aiOut'),btn=$('aiBtn');
+  const sample=await getSample();
+  if(!sample){out.innerHTML='<p class="mut" style="margin-top:16px">Claude ist hier gerade nicht verfügbar.</p>';return}
+  btn.disabled=true;out.innerHTML='<div class="wait"><span class="pulse"></span>Claude schaut sich deine Daten an …</div>';
+  try{
+    const v=await sample.json(CTX()+`Schreib eine Auswertung auf Deutsch, locker per du und direkt. Nutze echte Zahlen aus den Daten, erfinde nichts, und sag ehrlich, wenn die Datenlage für eine Aussage zu dünn ist. Korrelationen sind keine Beweise. Keine Diagnosen; wenn ein Wert auffällig ist, sag, dass man das ärztlich abklären kann. Kein Markdown, keine Sternchen.\nAntworte nur mit JSON in genau diesem Format:\n{"titel":"ein Satz mit der wichtigsten Erkenntnis","punkte":[{"bereich":"Schlaf|HRV|Ruhepuls|Training|Journal|Recovery","ueberschrift":"kurz, höchstens 6 Wörter","text":"2 Sätze"}],"tipps":["konkreter Tipp"]}\nMit 4 Punkten und 3 Tipps.`,{modelTier:'default'});
+    if(!v||!Array.isArray(v.punkte))throw new Error('unerwartete Antwort');
+    S.ai={...v,at:new Date().toISOString(),range:S.range,demo:S.demo};
+    renderAI();
+    if(db&&!S.demo)db.doc(base+'/ai').set({n:'ai',k:'ai',json:JSON.stringify(S.ai)}).catch(()=>{});
+  }catch(e){out.innerHTML=`<p class="mut" style="margin-top:16px">${esc(errText(e))}</p>`}
+  btn.disabled=false;
+}
+function renderAI(){
+  const v=S.ai,out=$('aiOut');
+  $('aiBtn').textContent=v?'Neu erstellen':'Auswertung erstellen';
+  if(!v){if(!out.querySelector('.wait'))out.innerHTML='';$('aiSub').textContent='Claude bekommt eine Zusammenfassung des gewählten Zeitraums und schreibt dir, was auffällt.';return}
+  const when=v.at?new Date(v.at):null,rl={30:'30 Tage',90:'90 Tage',365:'1 Jahr',0:'alle Daten'}[v.range]||'';
+  $('aiSub').textContent=when?`Erstellt am ${when.toLocaleDateString('de-DE')} um ${when.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} für ${rl}.`:'';
+  out.innerHTML=`<h2>${esc(v.titel)}</h2><div class="pts">${(v.punkte||[]).map(p=>{const b=String(p.bereich||'').trim(),tc=TAG[b.toLowerCase()]||'purple-t';return `<div class="pt">${b?`<p class="t" style="color:var(--${tc})">${esc(b)}</p>`:''}<h3>${esc(p.ueberschrift)}</h3><p>${esc(p.text)}</p></div>`}).join('')}</div>`+
+    ((v.tipps||[]).length?`<div class="tips"><p style="font-weight:700">Probier mal</p>${v.tipps.map(t=>`<p>${CHECK}<span>${esc(t)}</span></p>`).join('')}</div>`:'');
+}
+
+let busy=false;
+async function ask(q){
+  q=(q||'').trim();if(!q||busy)return;
+  const sample=await getSample();
+  S.hist.push({role:'user',content:q});
+  if(!sample){S.hist.push({role:'assistant',content:'Claude ist hier gerade nicht verfügbar.'});renderChat();return}
+  busy=true;$('send').disabled=true;$('q').value='';
+  const ans={role:'assistant',content:'…'};S.hist.push(ans);renderChat();
+  const el=$('msgs').lastElementChild;
+  const msgs=S.hist.slice(0,-1).map((m,i)=>i===0?{role:'user',content:CTX()+`Beantworte die Fragen der Person zu diesen Daten auf Deutsch, locker per du, kurz und konkret mit Zahlen aus den Daten. Erfinde nichts; wenn die Daten etwas nicht hergeben, sag das. Keine Diagnosen. Kein Markdown, keine Sternchen, keine Überschriften.\n\nFrage: `+m.content}:m);
+  try{
+    const r=await sample(msgs,{cache:false,onText:({text})=>{ans.content=text;el.textContent=text}});
+    ans.content=r.text||ans.content;
+  }catch(e){ans.content=e?.text||errText(e)}
+  el.textContent=ans.content;busy=false;$('send').disabled=false;snap();
+}
+function renderChat(){
+  $('msgs').innerHTML=S.hist.map(m=>`<div class="m ${m.role==='user'?'u':'a'}">${esc(m.content)}</div>`).join('');
+  $('chips').classList.toggle('hide',S.hist.length>0);
+}
+
+/* ---------- Beispieldaten ---------- */
+function demo(){
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const t=new Date(),cyc=[],wk=[],jr=[],acts=['Laufen','Krafttraining','Radfahren','Fußball'];
+  const ds=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  let prevStrain=10;
+  for(let i=180;i>=0;i--){
+    const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()-i),pd=new Date(d.getFullYear(),d.getMonth(),d.getDate()-1),w=d.getDay();
+    const alc=(w===6||w===0)&&rnd()<.55,late=rnd()<.25;
+    const onset=22.6+rnd()*1.6+(w===6||w===0?.9:0)+(late?.6:0),asleep=360+rnd()*110-(alc?25:0);
+    const hrv=58+rnd()*22-(alc?14:0)-(prevStrain>15?6:0)+i*-0.02,rhr=56-hrv*.08+rnd()*4+(alc?3:0);
+    const rec=Math.max(5,Math.min(99,Math.round((hrv-40)*1.7+(asleep-380)*.12+rnd()*12)));
+    const strain=r1(6+rnd()*8+(rnd()<.5?4:0),1);
+    const key=`${ds(pd)} ${hm(onset>24?onset-24:onset)}:00`;
+    cyc.push({key,day:ds(d),rec,rhr:Math.round(rhr),hrv:Math.round(hrv),skin:r1(33.4+rnd()*.6,2),spo2:r1(95+rnd()*3,1),strain,kcal:Math.round(2200+strain*90),maxhr:150+Math.round(rnd()*40),avghr:68+Math.round(rnd()*10),sp:Math.round(asleep/480*100),rr:r1(14.5+rnd(),1),asleep:Math.round(asleep),inbed:Math.round(asleep+25+rnd()*20),light:Math.round(asleep*.5),deep:Math.round(asleep*(.18+rnd()*.05)),rem:Math.round(asleep*(.22+rnd()*.05)),awake:Math.round(20+rnd()*25),need:Math.round(470+rnd()*40),debt:Math.round(rnd()*60),eff:Math.round(88+rnd()*8),cons:Math.round(60+rnd()*30),onset:onset%24,wake:(onset+asleep/60+.5)%24});
+    if(strain>12){const a=acts[Math.floor(rnd()*acts.length)];wk.push({day:ds(d),start:17+rnd()*2,name:a,min:Math.round(35+rnd()*60),strain:r1(8+rnd()*7,1),kcal:Math.round(300+rnd()*400),avghr:130+Math.round(rnd()*25),maxhr:170+Math.round(rnd()*20)})}
+    jr.push({key,q:'Alkohol getrunken?',yes:alc},{key,q:'Koffein nach 15 Uhr?',yes:late},{key,q:'Vor dem Schlafen gelesen?',yes:rnd()<.4},{key,q:'Bildschirm im Bett?',yes:rnd()<.6});
+    prevStrain=strain;
+  }
+  // Journal-Antworten gehören zum Zyklus, in dem das Verhalten stattfand: eine Zeile zurückschieben
+  const jr2=[];for(let i=0;i<cyc.length-1;i++)for(const j of jr.filter(j=>j.key===cyc[i+1].key))jr2.push({...j,key:cyc[i].key});
+  S.cycles.clear();S.workouts=wk;S.journal=jr2;S.demo=true;S.ai=null;S.hist=[];
+  for(const c of cyc)S.cycles.set(c.key,c);
+  msg('');render();
+}
+
+/* ---------- Events ---------- */
+function msg(t){$('msg').textContent=t}
+function snap(){window.claude?.hot?.snapshot?.(()=>({range:S.range,hist:S.hist.filter(m=>m.content!=='…')}))}
+$('file').addEventListener('change',e=>{onFiles(e.target.files);e.target.value=''});
+const dz=$('drop');
+addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)dz.classList.remove('over')});
+addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');onFiles(e.dataTransfer.files)});
+$('range').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.range=+b.dataset.r;render();snap()});
+$('demo').addEventListener('click',demo);
+let armed=0;
+$('clear').addEventListener('click',()=>{const b=$('clear');if(Date.now()-armed<4000){armed=0;b.textContent='Daten löschen';wipe()}else{armed=Date.now();b.textContent=S.demo?'Beispiel schließen?':'Wirklich alles löschen?';setTimeout(()=>{if(armed&&Date.now()-armed>=4000){b.textContent='Daten löschen';armed=0}},4100)}});
+$('aiBtn').addEventListener('click',analyse);
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ask(b.textContent)});
+$('askForm').addEventListener('submit',e=>{e.preventDefault();ask($('q').value)});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask($('q').value)}});
+
+function start(d){
+  $('today').textContent='Whoop · '+new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+  if(window.Chart){Chart.defaults.font.family='-apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif'}
+  applyTheme();
+  if(d&&d.range!=null)S.range=d.range;
+  if(d&&Array.isArray(d.hist))S.hist=d.hist;
+  render();
+  if(!window.claude?.use)return;
+  msg('Lade gespeicherte Daten …');
+  const timer=setTimeout(()=>{if($('msg').textContent.startsWith('Lade gespeicherte'))msg('')},10000);
+  Promise.all([claude.use('db'),claude.use('user')]).then(async([d1,u])=>{
+    if(!d1||!u){clearTimeout(timer);msg('');return}
+    const id=await u.id();db=d1;base='data/users/'+id;
+    const any=await load();clearTimeout(timer);msg('');
+    if(any&&!S.demo)render();else if(S.ai)renderAI();
+  }).catch(e=>{clearTimeout(timer);console.error(e);msg('')});
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

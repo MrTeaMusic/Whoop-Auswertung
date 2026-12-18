@@ -436,7 +436,7 @@ async function onFiles(files){
     const info=`${p.cycles.length||p.sleeps.length} Tage, ${p.workouts.length} Workouts, ${p.journal.length} Journal-Einträge eingelesen`+(unk.length?` (nicht erkannt: ${unk.join(', ')})`:'');
     msg(info+(db?' · speichere …':''));
     if(db){await save(months);msg(info+' · gespeichert.')}
-    else msg(info+'. Speichern geht gerade nicht, beim nächsten Öffnen musst du neu hochladen.');
+    else msg(info+'. Nicht gespeichert: Das geht nur, wenn du die App direkt über ihren claude.ai-Link öffnest.');
   }catch(e){console.error(e);msg('Beim Einlesen ist etwas schiefgelaufen: '+(e.message||e))}
 }
 
@@ -691,7 +691,7 @@ const CHECK='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-
 async function analyse(){
   const out=$('aiOut'),btn=$('aiBtn');
   const sample=await getSample();
-  if(!sample){out.innerHTML='<p class="mut" style="margin-top:16px">Claude ist hier gerade nicht verfügbar.</p>';return}
+  if(!sample){out.innerHTML='<p class="mut" style="margin-top:16px">Claude und das Speichern gehen nur, wenn du die App direkt über ihren claude.ai-Link öffnest (claude.ai/artifact/…). In dieser Ansicht stehen sie nicht zur Verfügung.</p>';return}
   btn.disabled=true;out.innerHTML='<div class="wait"><span class="pulse"></span>Claude schaut sich deine Daten an …</div>';
   try{
     const v=await sample.json(CTX()+`Schreib eine Auswertung auf Deutsch, locker per du und direkt. Nutze echte Zahlen aus den Daten, erfinde nichts, und sag ehrlich, wenn die Datenlage für eine Aussage zu dünn ist. Korrelationen sind keine Beweise. Keine Diagnosen; wenn ein Wert auffällig ist, sag, dass man das ärztlich abklären kann. Kein Markdown, keine Sternchen.\nAntworte nur mit JSON in genau diesem Format:\n{"titel":"ein Satz mit der wichtigsten Erkenntnis","punkte":[{"bereich":"Schlaf|HRV|Ruhepuls|Training|Journal|Recovery","ueberschrift":"kurz, höchstens 6 Wörter","text":"2 Sätze"}],"tipps":["konkreter Tipp"]}\nMit 4 Punkten und 3 Tipps.`,{modelTier:'default'});
@@ -717,7 +717,7 @@ async function ask(q){
   q=(q||'').trim();if(!q||busy)return;
   const sample=await getSample();
   S.hist.push({role:'user',content:q});
-  if(!sample){S.hist.push({role:'assistant',content:'Claude ist hier gerade nicht verfügbar.'});renderChat();return}
+  if(!sample){S.hist.push({role:'assistant',content:'Claude und das Speichern gehen nur, wenn du die App direkt über ihren claude.ai-Link öffnest (claude.ai/artifact/…). In dieser Ansicht stehen sie nicht zur Verfügung.'});renderChat();return}
   busy=true;$('send').disabled=true;$('q').value='';
   const ans={role:'assistant',content:'…'};S.hist.push(ans);renderChat();
   const el=$('msgs').lastElementChild;
